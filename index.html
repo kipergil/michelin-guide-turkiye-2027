@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Michelin Guide Türkiye - 2027</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box} html{-webkit-text-size-adjust:100%} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1a1a1a;line-height:1.5}
+header{position:relative;padding:14px 64px 14px 16px;background:#111;color:#fff}
+#howtoBtn{position:absolute;top:12px;right:12px;display:inline-flex;align-items:center;gap:6px;background:transparent;color:#fff;border:1px solid #666;border-radius:999px;padding:8px 12px;font-size:13px;cursor:pointer;min-height:40px}
+#howtoBtn:hover,#howtoBtn:focus-visible{background:#222;border-color:#999;outline:2px solid #ffd166;outline-offset:2px}
+#howtoBtn svg{flex:none}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;display:none;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;color:#1a1a1a;border-radius:14px;max-width:520px;width:100%;padding:20px 20px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35);margin:auto 0}
+.modal h2{margin:0 0 4px;font-size:19px;display:flex;align-items:center;gap:8px}
+.modal p,.modal li{font-size:15px;line-height:1.55}
+.modal ul{padding-left:20px;margin:10px 0}
+.modal li{margin-bottom:8px}
+.modal-close{display:block;width:100%;margin-top:14px;padding:12px;border-radius:999px;border:1px solid #111;background:#111;color:#fff;font-size:15px;cursor:pointer;min-height:48px}
+.modal-close:hover{background:#333}
+header h1{margin:0 0 6px;font-size:21px;line-height:1.25}
+header p{margin:4px 0;color:#ddd;font-size:14px;line-height:1.55}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.stat{background:#222;border:1px solid #444;border-radius:999px;padding:7px 12px;font-size:13px}
+.stat b{color:#ffd166}
+.note{font-size:12.5px;color:#bbb}
+#layout{display:flex;flex-direction:column}
+#map{height:58vh;min-height:380px;width:100%;z-index:1}
+#mapwrap{position:relative;flex:1 1 auto}
+.maptools{position:absolute;bottom:12px;left:10px;z-index:500;display:flex;gap:8px}
+.maptools button{background:#fff;border:1px solid #999;border-radius:999px;padding:10px 14px;font-size:14px;cursor:pointer;box-shadow:0 1px 5px rgba(0,0,0,.25);min-height:44px}
+#panel{padding:0 0 16px;background:#f7f5f0}
+.sticky{position:sticky;top:0;z-index:10;background:#f7f5f0;padding:14px 16px 10px;border-bottom:1px solid #ddd}
+#panel h2{font-size:17px;margin:0 0 8px}
+#search{width:100%;padding:12px;border:1px solid #999;border-radius:10px;font-size:16px;margin-bottom:10px;background:#fff}
+#region{width:100%;padding:11px;border:1px solid #999;border-radius:10px;font-size:15px;margin-bottom:10px;background:#fff;min-height:44px}
+.filters{display:flex;flex-wrap:nowrap;gap:6px;margin-bottom:4px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.filters button{flex:none;padding:6px 10px;border-radius:999px;border:1px solid #999;background:#fff;cursor:pointer;font-size:12.5px;line-height:1.2;min-height:32px;white-space:nowrap}
+.filters button.active{background:#111;color:#fff;border-color:#111}
+#resultcount{font-size:13px;color:#555;margin:8px 16px 0}
+#list{padding:12px 16px 0}
+.legend{font-size:13px;line-height:1.6;background:#fff;border:1px solid #ddd;border-radius:8px;padding:10px;margin:0 16px 4px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.place{border:1px solid #ddd;background:#fff;border-radius:12px;padding:0;margin-bottom:12px;overflow:hidden}
+.place summary{list-style:none;cursor:pointer;padding:14px 14px 12px;min-height:44px}
+.place summary::-webkit-details-marker{display:none}
+.place summary h3{margin:0;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.place summary h3 .chev{color:#555;flex:none;transition:transform .2s ease;}
+.place:not([open]) summary h3 .chev{transform:rotate(-90deg);}
+.place summary{position:relative}
+.place summary .hint{font-size:12px;color:#888;font-weight:400;white-space:nowrap}
+.place .meta{font-size:13px;color:#555;margin:6px 0 0}
+.place .citymaps{margin:8px 0 0}
+.place ul{margin:0;padding:6px 0 10px;list-style:none}
+.place li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid #eee;font-size:15px;line-height:1.4}
+.place li.star{font-weight:600}
+.place li a.name{color:#111;text-decoration:underline;text-underline-offset:3px;flex:1;min-width:0}
+.mapsbtn{flex:none;display:inline-block;background:#eaf2fb;color:#0b57d0;border:1px solid #bcd6f5;border-radius:999px;padding:8px 12px;font-size:13px;text-decoration:none;min-height:36px;line-height:1.2;white-space:nowrap}
+.citymaps a{color:#0b57d0;font-size:14px}
+footer{padding:14px 16px 22px;font-size:13px;color:#555;line-height:1.6}
+footer a{color:#111}
+.count-badge{display:inline-block;min-width:30px;text-align:center;border-radius:999px;color:#fff;font-weight:700;padding:5px 7px;font-size:13px;flex:none}
+.leaflet-popup-pane{z-index:1200 !important}
+.leaflet-top,.leaflet-bottom{z-index:800}
+.leaflet-popup-content{font-size:15px;line-height:1.5;max-height:55vh;overflow:auto}
+.leaflet-popup-close-button{width:36px !important;height:36px !important;font-size:22px !important;line-height:36px !important;text-align:center;background:#fff !important;border-radius:50% !important;box-shadow:0 1px 5px rgba(0,0,0,.3);top:6px !important;right:6px !important;color:#111 !important;z-index:10}
+.popup-close-btn{display:block;width:100%;margin:12px 0 2px;padding:11px;border-radius:999px;border:1px solid #111;background:#111;color:#fff;font-size:14px;cursor:pointer;min-height:44px}
+@media(max-width:600px){
+ .leaflet-popup{max-width:calc(100vw - 24px) !important}
+ .leaflet-popup-content-wrapper{border-radius:12px}
+ .leaflet-popup-content{width:248px !important;max-width:calc(100vw - 72px) !important;margin:12px 16px 12px 14px !important;font-size:14px;max-height:42vh}
+ .leaflet-popup-tip-container{margin-left:-8px}
+}
+.leaflet-popup-content a{color:#0b57d0}
+@media(min-width:900px){
+ #layout{flex-direction:row}
+ #mapwrap{flex:1 1 620px}
+ #map{height:calc(100vh - 190px);min-height:560px;position:sticky;top:0}
+ #panel{flex:1 1 360px;max-width:480px;height:calc(100vh - 190px);overflow:auto}
+ header h1{font-size:24px}
+}
+@media(max-width:600px){
+ header{padding:14px 60px 14px 16px}
+ header h1{font-size:18px;line-height:1.3;overflow-wrap:break-word}
+ #howtoBtn{top:10px;right:10px;width:40px;height:40px;min-height:40px;padding:0;justify-content:center;border-radius:50%}
+ #howtoBtn .howto-label{display:none}
+}
+@media(max-width:480px){
+ header h1{font-size:18px}
+ .place li{font-size:14.5px;padding:12px}
+ .mapsbtn{padding:9px 10px}
+}
+</style>
+</head>
+<body>
+<header>
+<button id="howtoBtn" type="button" aria-haspopup="dialog" aria-controls="howtoModal" aria-label="How to use"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span class="howto-label">How to use</span></button>
+<h1>Michelin Guide Türkiye - 2027</h1>
+</header>
+<div id="layout">
+<div id="mapwrap"><div id="map"></div><div class="maptools"><button id="resetview" type="button">Reset view</button></div></div>
+<aside id="panel">
+<div class="sticky"><h2>Find a place</h2>
+<input id="search" type="search" placeholder="Search a restaurant or city — e.g. Teruar, Fauna, Gaziantep" autocomplete="off">
+<select id="region" aria-label="Filter by region"><option value="all">All regions</option><option>Marmara</option><option>Ege</option><option>İç Anadolu</option><option>Akdeniz</option><option>Güneydoğu Anadolu</option><option>Karadeniz</option><option>Doğu Anadolu</option></select>
+<div class="filters">
+<button data-f="all" class="active">All 286</button>
+<button data-f="star">★ Starred</button>
+<button data-f="star2">★★ 2 stars</button>
+<button data-f="star1">★ 1 star</button>
+<button data-f="bib">Bib Gourmand</button>
+<button data-f="rec">Recommended</button>
+</div>
+</div>
+<div id="resultcount"></div>
+<div class="legend"><b>Marker colours</b><br><span class="dot" style="background:#b8860b"></span>Has a starred restaurant<br><span class="dot" style="background:#c0392b"></span>Bib Gourmand, no star<br><span class="dot" style="background:#2471a3"></span>Recommended only<br><span class="dot" style="background:#777"></span>0 restaurants — Eastern Anatolia</div>
+<div id="list"></div>
+</aside>
+</div>
+<footer>
+<p>Source: <a href="https://www.instagram.com/p/DgfzJ5dEeNd/">instagram.com/p/DgfzJ5dEeNd/</a> by @kisnisvesaire, 3 December 2026. Counts reconcile to the headline totals in the post: 19 starred, 75 Bib Gourmand and 192 recommended. A few names were hard to read on the small video slides and are marked “spelling uncertain” in the list; the author also notes the list may contain spelling errors or omissions.</p>
+<p>Starred = ★, two stars = ★★. Bib Gourmand and recommended are grouped separately in each popup and list entry.</p>
+<p>Google Maps links open a search for that restaurant name plus its city, because the post does not give street addresses. On a phone they will open in the Google Maps app if you have it installed — please check the top result is the right restaurant before you head there.</p>
+</footer>
+<div id="howtoModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="howtoTitle" hidden>
+  <div class="modal">
+    <h2 id="howtoTitle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>How to use this map</h2>
+    <ul>
+      <li><b>Explore the map:</b> tap a numbered marker to see every restaurant listed for that city or province, grouped by starred, Bib Gourmand and recommended.</li>
+      <li><b>Find a restaurant:</b> use the search box to search by restaurant or city name, filter by region, or filter by starred, Bib Gourmand or recommended.</li>
+      <li><b>Expand a city:</b> tap a city card to expand or collapse it. The chevron points right when collapsed and down when expanded, and the label reads Expand or Collapse.</li>
+      <li><b>Open in Google Maps:</b> tap a restaurant name or its Maps button to open a Google Maps search for that restaurant plus its city.</li>
+      <li><b>Reset the view:</b> use the Reset view button above the map to return to the full view of Türkiye.</li>
+    </ul>
+    <p><b>Please note:</b> markers sit at the centre of each city or province, because the post gives a city, not a street address. Google Maps links are searches for the name plus the city, so please check the top result is the right restaurant before you head there.</p>
+    <p>Totals: 286 restaurants — 19 starred, 75 Bib Gourmand and 192 recommended. Eastern Anatolia has 0.</p>
+    <button id="howtoClose" type="button" class="modal-close">Close</button>
+  </div>
+</div>
+
+<script>
+const DATA=[
+{city:"İstanbul",region:"Marmara",lat:41.06201,lon:28.98877,count:88,star:["TURK Fatih Tutak ★★","Araf İstanbul ★","Araka ★","Arkestra ★","Casa Lavanda ★","Fauna ★","Kontuar Pera ★","Mikla ★","Neolokal ★","Nicole ★"],bib:["Ahmet Ustam Ocakbaşı","Ali Ocakbaşı Karaköy","Casius Antioch Kitchen","Cuma","Foxy Nişantaşı","Karaköy Lokantası","Mahir Lokantası","mutfakköz","Nazende Cadde","Pandeli","SADE “Beş Denizler Mutfağı”","Tarbak","Tavacı Recep Usta Bostancı","Tershane","Yanyalı Fehmi Lokantası"],rec:["1924 İstanbul","852 Hong Kong Restaurant","Abeste","Aida - vino e cucina","Aila","Akira Back İstanbul","Alaf","Apartıman Yeniköy","AQUA","AŞEKA","Avlu Restaurant","AZUR","Balıkçı Kahraman","Basta Neo Bistro","Beyti","BİZ İstanbul","Borsa Restaurant","Calipso Fish","Deraliye","Eleos Yeşilköy","GALLADA by Fatih Tutak","Güzelyalı Antakya","Havuç Lokantası","Herise İstanbul","İmkoneya Far East Indonesian Cuisine","Isumi","Khorasani","Kıyı Restaurant","Lacivert","Liman","Lokanta 1741","Lokanta by Divan","Lokanta Limu","Mahir Lokantası Pera","Maromi İstanbul","Misina Balık Restaurant","Monteverdi Ristorante","Muutto Anatolian Tapas Bar","Mürver","Müsade Teras","Nobu İstanbul","Okra İstanbul","Park Fora Balık ve Deniz Ürünleri Restaurant","Parvus Kalamış","ROKA","Ruby","Rumelihisarı İskele","Sapa İstanbul","Seraf Mahmutbey","Seraf Vadi","Sıralı Kebap","Spago İstanbul by Wolfgang Puck","St. Regis Brasserie","Sunset Grill & Bar","Şans Restaurant","telezziz","Terrazza Italia","The Red Balloon","Topaz","Tuzlu Karaköy","Uskumru Restaurant","Yeni Lokanta","Zuma İstanbul"]},
+{city:"İzmir",region:"Ege",lat:38.4262,lon:27.14188,count:33,star:["Teruar Urla ★★","Vino Locale ★★","Narımor ★","OD Urla ★"],bib:["Adil Müftüoğlu","Aslında Meyhane","Ayşa Boşnak Börekçisi","Beğendik Abi","Kemal'in Yeri","LA Mahzen","Parval Kardeşler Balık Restaurant","Tavacı Recep Usta Alsancak"],rec:["Asma Yaprağı","Balmumu Dükkan Lokanta","Birinci Kordon Balık Restoran","ÇARK balık Çeşme","Emektar Kebap","Esca","Hiç Lokanta","Hus Şarapçılık","İsabey Bağevi","Kasap Fuar Çeşme","Kef Urla","Levan","Maydanoz","Rituel","Roka Bahçe","Scappi","Secondo","Seyhan Et","SOYA ALAÇATI","Terekki","Yelve"]},
+{city:"Muğla",region:"Ege",lat:37.21563,lon:28.36288,count:35,star:["Kitchen By Osman Sezener ★","Maçakızı ★","Mezra Yalıkavak ★"],bib:["Agora Pansiyon","Arka Ristorante Pizzeria","Bağarası","Beynel","Çin Bal 1975","Denizlik Restaurant Soğuk","Febiha 1921 — spelling uncertain","Kısmet Lokantası","Mandalya","Mezegi","Mihricim Ocakbaşı","Otantik Ocakbaşı"],rec:["ADA Restaurant","Barbarossa","Culinarium Datça","Dereköy Lokantası","Ferhunde Meyhane","Hakkasan Bodrum","Hodan Yalıkavak","Karnas Vineyards","Kural Bitez","Miraj","Orfoz","Orkide Balık","Peperin","Sait","Sento by NUUP","Sia Eli","Sinanbey Köftecisi","Tuti","Yakamengen III","Zuma Bodrum"]},
+{city:"Ankara",region:"İç Anadolu",lat:39.92121,lon:32.85391,count:18,star:[],bib:["Aftap Meyhane Tunus","Boğaziçi Lokantası","Düveroğlu","Göksu Lokantası","Halden Bistro","Kebapçı Emin Usta","Mutlu Döner","Taka Balık","Yaylabaşı Simit Kebabı"],rec:["alma table","Beykoz Ümitköy","Divan Brasserie Çankaya","Nakia","Naya Restaurant","Peras Pera","Saniye Gastro","Tavacı Recep Usta Park Vadi","Trilye Restaurant"]},
+{city:"Denizli",region:"Ege",lat:37.78517,lon:29.07887,count:4,star:[],bib:["Marla Premium"],rec:["Çamlık Denizli Kebapçısı","Garson Şükrü","Kebapçı Emo"]},
+{city:"Aydın",region:"Ege",lat:37.84085,lon:27.83246,count:3,star:[],bib:["Andiz Kuşadası"],rec:["Bottarga Restaurant","Mezgir Restaurant"]},
+{city:"Bursa",region:"Marmara",lat:40.18437,lon:29.05866,count:9,star:[],bib:["21 Masa"],rec:["Giritli Balık","Kebapçı Tamer","Saltabat Kıyı Kadınları Dayanışma Derneği — spelling uncertain","Tola Restaurant","Uludağ Kebapçısı","Vertice","Yeşil","Zennup 1844"]},
+{city:"Çanakkale",region:"Marmara",lat:40.14857,lon:26.40448,count:6,star:[],bib:["Cevahir Ev Yemekleri"],rec:["Caeli Winery","Hasar Restoran","Ma'ida","Nadas Kazdağları","Yalova Restaurant Çanakkale"]},
+{city:"Sakarya",region:"Marmara",lat:40.77626,lon:30.39,count:2,star:[],bib:[],rec:["Meşhur Köfteci Mustafa","Rüstem Paşa Köftecisi"]},
+{city:"Tekirdağ",region:"Marmara",lat:40.97863,lon:27.51506,count:2,star:[],bib:["Ereba Restoran","Piknik"],rec:[]},
+{city:"Kırklareli",region:"Marmara",lat:41.73593,lon:27.22468,count:3,star:[],bib:[],rec:["Bahçeli Bursa İskender Kebapçısı","Bakucha","My Garden Et Mangal"]},
+{city:"Balıkesir",region:"Marmara",lat:39.64543,lon:27.88619,count:3,star:[],bib:["Lokanta Bahar Edremit"],rec:["AYNA","L'arancia Cunda"]},
+{city:"Antalya",region:"Akdeniz",lat:36.87895,lon:30.70923,count:21,star:[],bib:["7 Kapı Ocakbaşı","Halis Erzurum Cağ","Kasap Şeref Izgara","Sıralı Kebap","Sibel's Beycik Restaurant","Vahap Usta Et","Volkan Şişçi Kadır'ın Yeri"],rec:["7 Mehmet Restaurant","Aşina Restaurant","Çapra Çukurbağ","Cava Restaurant","Chayote","Çi neo cucina by mezeraryen","Fatma Sultan","Göz Balık","İskelo Balık Pişiricisi","Parlak Restaurant","Seasons Restaurant","Seraser Fine Dining Restaurant","The Rabbit Hole Restaurant","Zaruri"]},
+{city:"Mersin",region:"Akdeniz",lat:36.79987,lon:34.63415,count:5,star:[],bib:["Borsa Tamtuni","Mersin Gastronomi Konağı"],rec:["Kala Home Kitchen","Kiremithane Restaurant","Tarsus"]},
+{city:"Osmaniye",region:"Akdeniz",lat:37.0726,lon:36.24887,count:1,star:[],bib:[],rec:["Bozo Dayı Kebap"]},
+{city:"Adana",region:"Akdeniz",lat:36.98566,lon:35.32498,count:8,star:[],bib:["Bankalar Lokantası","Ciğerci Memet Usta","Üsal"],rec:["İyisi Kebap","Kaya Kebap","Kifidis Büyükssat Kebapçısı — spelling uncertain","Lagos Balık Restaurant","Onbaşılar Kebap"]},
+{city:"Nevşehir / Kapadokya",region:"İç Anadolu",lat:38.62539,lon:34.71496,count:20,star:["Revithia ★"],bib:["Aravan Evi","Babayan Evi Restaurant","Happena","Old Greek House","Tupeliek Cave"],rec:["ACE","Gorgoli","Lila Restaurant","Mel's Cappadocia","MoMo","Moniq Restaurant","Nahita Cappadocia","Reserved Restaurant","Saklı Konak Cappadocia","Sedef","Seki Restaurant","Seten Restaurant","Tık Tık Kadın Emeği","Uzundere Kapadokya Mutfağı"]},
+{city:"Kayseri",region:"İç Anadolu",lat:38.7209,lon:35.48352,count:1,star:[],bib:["Mutfak Sanatları Merkezi / Kaynur"],rec:[]},
+{city:"Konya",region:"İç Anadolu",lat:37.87096,lon:32.5077,count:2,star:[],bib:["Sultan Soman"],rec:["Lokmahane"]},
+{city:"Aksaray",region:"İç Anadolu",lat:38.36779,lon:34.03075,count:2,star:[],bib:[],rec:["Kardeşler Restoran","Mustafa Chef Restaurant"]},
+{city:"Niğde",region:"İç Anadolu",lat:37.96413,lon:34.67465,count:2,star:[],bib:["İbni Gastronomi Evi"],rec:["Sofram Restaurant"]},
+{city:"Gaziantep",region:"Güneydoğu Anadolu",lat:37.06199,lon:37.37543,count:6,star:["Firik by Acıoğlu ★"],bib:["İmam Çağdaş"],rec:["Bosy Chef's","Hışvahan - Han / Lokanta / Dükkan","Küşleme Kebaphan","Yesemek"]},
+{city:"Şanlıurfa",region:"Güneydoğu Anadolu",lat:37.15666,lon:38.78551,count:2,star:[],bib:["Astarte Restaurant - Chef Ali Keskin"],rec:["Handan"]},
+{city:"Mardin",region:"Güneydoğu Anadolu",lat:37.32598,lon:40.71734,count:2,star:[],bib:[],rec:["Bağdadi","Cercis Murat Konağı"]},
+{city:"Adıyaman",region:"Güneydoğu Anadolu",lat:37.7605,lon:38.27624,count:1,star:[],bib:[],rec:["Adıyaman Sofrası"]},
+{city:"Trabzon",region:"Karadeniz",lat:41.0065,lon:39.71598,count:3,star:[],bib:[],rec:["Adanalı Hasan Kolcuoğlu","Bordo Mavi Balık","Tarihi Kalkanoğlu Pilavı"]},
+{city:"Samsun",region:"Karadeniz",lat:41.28103,lon:36.33734,count:2,star:[],bib:["Galya Kebap"],rec:["Pamuk Kardeşler Bampark"]},
+{city:"Rize",region:"Karadeniz",lat:41.0246,lon:40.5255,count:2,star:[],bib:["Lale 1973"],rec:["Sandal Balık ve Köfte Rize"]},
+{city:"Erzurum — Doğu Anadolu (0)",region:"Doğu Anadolu",lat:39.90558,lon:41.2674,count:0,star:[],bib:[],rec:[],zero:true}
+];
+function colour(d){if(d.zero) return "#777"; if(d.star.length) return "#b8860b"; if(d.bib.length) return "#c0392b"; return "#2471a3";}
+function cleanName(n){return n.replace(/★+/g,"").replace(/\u2014 spelling uncertain/g,"").replace(/— spelling uncertain/g,"").trim();}
+function cityShort(c){return c.split(" — ")[0].split(" / ")[0].trim();}
+function mapsUrl(name,city){return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(cleanName(name)+" "+cityShort(city)+", Türkiye");}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+const map=L.map("map",{zoomControl:false}).setView([38.9,35.0],6);
+L.control.zoom({position:"bottomright"}).addTo(map);
+window.closeMapPopup=()=>map.closePopup();
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap contributors"}).addTo(map);
+let markers=[];
+function popupHtml(d){
+ let h="<b>"+esc(d.city)+"</b> — "+esc(d.region)+" · "+d.count+" restaurant"+(d.count===1?"":"s");
+ if(d.zero) h+="<br><br>No restaurant in the selection for Eastern Anatolia. The post notes Erzurum's cağ kebab appears in other cities, while Erzurum itself has none.";
+ if(d.star.length) h+="<br><br><b>★ Starred ("+d.star.length+")</b><br>"+d.star.map(n=>"<a href='"+mapsUrl(n,d.city)+"' target='_blank' rel='noopener'>"+esc(n)+"</a>").join("<br>");
+ if(d.bib.length) h+="<br><br><b>Bib Gourmand ("+d.bib.length+")</b><br>"+d.bib.map(n=>"<a href='"+mapsUrl(n,d.city)+"' target='_blank' rel='noopener'>"+esc(n)+"</a>").join("<br>");
+ if(d.rec.length) h+="<br><br><b>Recommended ("+d.rec.length+")</b><br>"+d.rec.map(n=>"<a href='"+mapsUrl(n,d.city)+"' target='_blank' rel='noopener'>"+esc(n)+"</a>").join("<br>");
+ h+="<br><br><small>Google Maps links are searches for the restaurant name + city, as the post gives no street address. Check the result matches before navigating.</small>";
+ h+="<br><button type='button' class='popup-close-btn' onclick='window.closeMapPopup()'>Close</button>";
+ return h;
+}
+DATA.forEach(d=>{
+ const icon=L.divIcon({className:"",html:'<span style="display:inline-block;min-width:32px;text-align:center;background:'+colour(d)+';color:#fff;font-weight:700;border:2px solid #fff;border-radius:999px;padding:5px 7px;font-size:13px;box-shadow:0 1px 5px rgba(0,0,0,.4)">'+d.count+'</span>',iconSize:[36,30],iconAnchor:[18,15]});
+ const m=L.marker([d.lat,d.lon],{icon}).addTo(map).bindPopup(popupHtml(d),{maxWidth:window.innerWidth<600?280:360,keepInView:true,closeButton:true});
+ m._place=d; markers.push(m);
+});
+document.getElementById("resetview").onclick=()=>{map.setView([38.9,35.0],6);};
+function setMapToolsVisible(v){ const z=document.querySelector(".leaflet-control-zoom"); if(z) z.style.display=v?"":"none"; const rt=document.querySelector(".maptools"); if(rt) rt.style.display=v?"flex":"none"; }
+map.on("popupopen",()=>setMapToolsVisible(false));
+map.on("popupclose",()=>setMapToolsVisible(true));
+const howtoModal=document.getElementById("howtoModal"), howtoBtn=document.getElementById("howtoBtn"), howtoClose=document.getElementById("howtoClose");
+function openHowto(){howtoModal.hidden=false; howtoModal.classList.add("open"); document.body.style.overflow="hidden"; howtoClose.focus();}
+function closeHowto(){howtoModal.classList.remove("open"); howtoModal.hidden=true; document.body.style.overflow=""; howtoBtn.focus();}
+howtoBtn.addEventListener("click",openHowto);
+howtoClose.addEventListener("click",closeHowto);
+howtoModal.addEventListener("click",e=>{if(e.target===howtoModal) closeHowto();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape" && howtoModal.classList.contains("open")) closeHowto();});
+let activeFilter="all";
+let activeRegion="all";
+function renderList(fitMap){
+ const q=(document.getElementById("search").value||"").toLowerCase().trim();
+ const list=document.getElementById("list"); list.innerHTML="";
+ let shown=0, totalShown=0;
+ const visiblePlaces=[];
+ DATA.forEach(d=>{
+   if(activeRegion!=="all" && d.region!==activeRegion) return;
+   const all=[...d.star.map(x=>({t:x,k:"star",stars:x.includes("★★")?2:1})),...d.bib.map(x=>({t:x,k:"bib"})),...d.rec.map(x=>({t:x,k:"rec"}))];
+   let items=all.filter(it=> (activeFilter==="all"||it.k===activeFilter||(activeFilter==="star2"&&it.k==="star"&&it.stars===2)||(activeFilter==="star1"&&it.k==="star"&&it.stars===1)) && (!q || it.t.toLowerCase().includes(q) || d.city.toLowerCase().includes(q)));
+   if(!items.length){
+     // Hide cities with no matching restaurants after a filter or search.
+     // The 0-restaurant Eastern Anatolia entry only shows with no filter/search.
+     if(d.zero && ((activeFilter==="all" && !q) || (q && d.city.toLowerCase().includes(q)))) { /* show below */ } else return;
+   }
+   totalShown+=items.length;
+   const metaParts=[];
+   const _sc=items.filter(it=>it.k==="star").length, _bc=items.filter(it=>it.k==="bib").length, _rc=items.filter(it=>it.k==="rec").length;
+   if(_sc) metaParts.push("★ "+_sc);
+   if(_bc) metaParts.push("Bib "+_bc);
+   if(_rc) metaParts.push("Recommended "+_rc);
+   const metaText=metaParts.length?metaParts.join(" · "):"No restaurants listed";
+   const det=document.createElement("details"); det.className="place"; det.open=!!q;
+   det.innerHTML="<summary><h3><span>"+esc(d.city)+"</span><span style='display:flex;align-items:center;gap:6px'><span class='hint'>Expand</span><span class='count-badge' style='background:"+colour(d)+"'>"+d.count+"</span> <svg class='chev' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='m6 9 6 6 6-6'/></svg></span></h3><div class='meta'>"+esc(d.region)+" · "+metaText+"</div></summary>"+(d.zero?"<p style='font-size:14px;margin:0;padding:10px 14px 14px'>No restaurants listed — the empty region in the post.</p>":"<ul>"+items.map(it=>"<li class='"+(it.k==="star"?"star":"")+"'><a class='name' href='"+mapsUrl(it.t,d.city)+"' target='_blank' rel='noopener'>"+esc(it.t)+"</a><a class='mapsbtn' href='"+mapsUrl(it.t,d.city)+"' target='_blank' rel='noopener'>Maps ↗</a></li>").join("")+"</ul>");
+   const sum=det.querySelector("summary"); sum.setAttribute("aria-expanded", det.open?"true":"false");
+   const hint=sum.querySelector(".hint"); if(hint) hint.textContent=det.open?"Collapse":"Expand";
+   det.addEventListener("toggle",()=>{ sum.setAttribute("aria-expanded", det.open?"true":"false"); const h=sum.querySelector(".hint"); if(h) h.textContent=det.open?"Collapse":"Expand"; });
+   sum.addEventListener("click",()=>{ setTimeout(()=>{ if(det.open){ map.setView([d.lat,d.lon],9); markers.find(m=>m._place===d).openPopup(); } },0); });
+   list.appendChild(det); shown++; visiblePlaces.push(d);
+ });
+ document.getElementById("resultcount").textContent = q||activeFilter!=="all"||activeRegion!=="all" ? totalShown+" restaurant"+(totalShown===1?"":"s")+" in "+shown+" place"+(shown===1?"":"s") : "286 restaurants in 29 places — tap a city to expand it";
+ if(!shown) list.innerHTML="<p style='padding:0 4px'>No matches. Try a different spelling.</p>";
+ // Link the map to the same result: show only markers for visible places, hide the rest.
+ markers.forEach(m=>{ if(visiblePlaces.includes(m._place)){ if(!map.hasLayer(m)) m.addTo(map); } else { if(map.hasLayer(m)) map.removeLayer(m); } });
+ if(fitMap && visiblePlaces.length){
+   if(visiblePlaces.length===1){ map.setView([visiblePlaces[0].lat,visiblePlaces[0].lon],8); }
+   else { const b=L.latLngBounds(visiblePlaces.map(d=>[d.lat,d.lon])); map.fitBounds(b.pad(0.25)); }
+ }
+}
+document.getElementById("search").addEventListener("input",renderList);
+document.getElementById("region").addEventListener("change",e=>{activeRegion=e.target.value; renderList(true);});
+document.querySelectorAll(".filters button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".filters button").forEach(x=>x.classList.remove("active")); b.classList.add("active"); activeFilter=b.dataset.f; renderList(true);});
+renderList();
+</script>
+</body>
+</html>
